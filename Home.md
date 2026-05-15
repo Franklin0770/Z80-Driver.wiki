@@ -1,0 +1,1 @@
+Hey you! This wiki gets very technical, so unless you know many nerdy things about the Mega Drive I don't think you'll enjoy yourself too much here. If you're just here to enjoy my work, I appreciate it a lot because you rock!
