@@ -2,7 +2,7 @@
 This driver mainly runs on both Mega Drive's CPUs, the Motorola 68000 and the Zilog Z80. It uses buffering logic to keep playback mid-frame.
 
 ### 68k buffering and other logic
-The main idea resides on the 68k buffering a frame worth of samples to Z80's RAM, so the latter can write them to DAC with precise timing, by also avoiding DMA conflicts. To circumvent hardware stalls and general instability, the Z80 ROM bank feature isn't used at all (there was an attempt to use this, in another branch).
+The main idea resides on the 68k buffering a frame worth of samples to Z80's RAM, so the latter can write them to DAC with precise timing, by also avoiding DMA conflicts. To circumvent hardware stalls and general instability, the Z80 ROM bank feature isn't used at all (there was an attempt to use this, in another branch).  
 Sounds pretty standard, huh? The difference comes in the 68k buffering routine. Take a look at this example:
 ``` assembly
 	move.b	(a5)+,(a6)	; output sample. 12
@@ -30,13 +30,15 @@ Sounds pretty standard, huh? The difference comes in the 68k buffering routine. 
 	move.b	(a5)+,(a6)	; output sample. 12
 	...
 ```
-As you can see, not only the 68k takes cares of buffering, but also worries about DAC, because what happens when it goes into starvation? Not very listenable sounds get outputted. So, to keep PCM streaming alive, while the 68k does its calculations to buffer to Z80 RAM properly, it also constantly reminds itself to never miss a sample write.
+As you can see, not only the 68k takes cares of buffering, but also worries about DAC, because what happens when it goes into starvation? Not very listenable sounds get outputted. So, to keep PCM streaming alive, while the 68k does its calculations to buffer to Z80 RAM properly, it also constantly reminds itself to never miss a sample write.  
 But how is it possible to achieve perfect synchronization timing between the 68k and Z80 different clocks when feeding to DAC? You don't, actually. Or at least you get as close as possible. If you divide the CPU clock by the sample rate, you'll find this:
 
+```
 68k_clock / sample_rate = 7,670454 Hz / 32000 Hz = 239.7016875 Hz ≃ 240 Hz
 z80_clock / sample_rate = 3,579545 Hz / 32000 Hz = 111.86078125 Hz ≃ 112 Hz
+```
 
-The clock frequency (Hz) is basically CPU cycles so, as you may have noticed, the 68k should output a sample every 240 cycles, while the Z80 should do it every 112 cycles. The relative error is about 0.1244%, so it's pretty much perfect.
+The clock frequency (Hz) is basically CPU cycles so, as you may have noticed, the 68k should output a sample every 240 cycles, while the Z80 should do it every 112 cycles. The relative error is about 0.1244%, so it's pretty much perfect.  
 The `movep.l` instruction is used to write samples in every even address, which is especially useful when it comes to mixing two audio streams together by either interpolating writes or by doing the average, without the need to use second register to point to another buffer. This is how the buffer in Z80 RAM is laid out while achieving DualPCM mode:
 ```
 AA: first sound's byte	BB: second sound's byte
@@ -140,11 +142,11 @@ $$loop_DacAndFm:
 	inc	bc
 	jp	pe,$$loop_DacAndFm	; checks if the P flag is 0
 ```
-As you can see, `ldi` increments both DE and HL to point to the data port and to advance the buffer respectively. BC gets decremented to keep track of how many times the code should loop again, and until the parity flag is 1, BC didn't reach 0. Between `ldi` and `jp pe` we shouldn't mess with the flags, this is why 16-bit pairs get incremented instead of single 8-bit registers, because, for instance, doing `dec d` changes the parity flag, as opposed to `dec de`.
+As you can see, `ldi` increments both DE and HL to point to the data port and to advance the buffer respectively. BC gets decremented to keep track of how many times the code should loop again, and until the parity flag is 1, BC didn't reach 0. Between `ldi` and `jp pe` we shouldn't mess with the flags, this is why 16-bit pairs get incremented instead of single 8-bit registers, because, for instance, doing `dec d` changes the parity flag, as opposed to `dec de`.  
 Another reason why `ldi` is in use is because it's fast enough to make space to wait for the data write processing. The YM2612 is especially slow when it comes to data writes, so the loop tries to wait as much as possible before making the register bank switch to DAC out.
 
 #### Z80 Stack Pointer "abuse"
-Basically, since the Z80 stack isn't used and it only gets the address pushed before the interrupt (because there's no RET to exit the routine), the driver repurposes this feature to display debug values. For instance, if you write `500h+2` to the SP you'll find the pushed address before the interrupt triggered. Not exactly how stack should work, but if you _don't ever_ use `push`, `pop`, `call` or `ret`, you're good to go.
+Basically, since the Z80 stack isn't used and it only gets the address pushed before the interrupt (because there's no RET to exit the routine), the driver repurposes this feature to display debug values. For instance, if you write `500h+2` to the SP you'll find the pushed address before the interrupt triggered. Not exactly how stack should work, but if you _don't ever_ use `push`, `pop`, `call` or `ret`, you're good to go.  
 You should also add 2 to the SP, since it decrements twice before writing the address and then it'll get re-incremented twice again.
 
 #### Faster Z80 RAM word read from 68k
