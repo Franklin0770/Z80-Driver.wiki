@@ -47,7 +47,7 @@ AA BB AA BB AA BB AA BB AA BB AA BB AA BB AA BB
 ```
 Indeed, we can achieve DualPCM in two different ways:
 
-- By halving sample rate (to 15980 Hz), but keeping the bit-depth the same (to 8-bit). Interpolating samples are used (write AA and then BB to DAC).;
+- By halving sample rate (to 15980 Hz), but keeping the bit-depth the same (to 8-bit). Interpolating samples are used (write AA and then BB to DAC);
 - By halving the bit-depth (to 7-bit), but keeping the sample rate (to 31960 Hz). Averaging two samples ((AA + BB) << 2 then write the result to DAC).
 
 These are all planned features of this driver, which lets you decide the way software mixing gets performed and where the quality loss occurs.
