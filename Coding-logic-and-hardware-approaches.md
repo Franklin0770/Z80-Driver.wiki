@@ -103,7 +103,7 @@ Not much happens here, in fact the Z80 doesn't do anything else.
 There's another reason why `movep.l` is used. As you may already know, the Z80 bus is only 8-bit wide, so we can't write words to it, only a byte at a time. This results in a huge waste of time as there could be less cycles spent to write each sample if done in longs. `movep.l` fixes this problem, because it's timed perfectly not to clash with the bus limitations. It's not as fast as using `move.l`, because a data register is needed in the middle of transfers, but it's better than nothing.
 ### Register pairs
 The Z80 never uses IX nor IY registers, as they are way too slow to bother writing to. Instead, to take care of both sound processing and DAC at the same time, it reserves regular registers for commands and the shadow ones for DAC, so then it's easy to process both things at the same time.
-#### LDI tricks
+### LDI tricks
 Another trick the Z80 uses is the `ldi` instruction. It's extremely useful to quickly write to the YM2612 control port and aligning registers, while _also_ keeping track of the remaining loop iterations, with a single, unique opcode.
 ``` assembly
 Init_DacAndFm:
