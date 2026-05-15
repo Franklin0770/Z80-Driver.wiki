@@ -146,3 +146,25 @@ Another reason why `ldi` is in use is because it's fast enough to make space to 
 #### Z80 Stack Pointer "abuse"
 Basically, since the Z80 stack isn't used and it only gets the address pushed before the interrupt (because there's no RET to exit the routine), the driver repurposes this feature to display debug values. For instance, if you write `500h+2` to the SP you'll find the pushed address before the interrupt triggered. Not exactly how stack should work, but if you _don't ever_ use `push`, `pop`, `call` or `ret`, you're good to go.
 You should also add 2 to the SP, since it decrements twice before writing the address and then it'll get re-incremented twice again.
+
+#### Faster Z80 RAM word read from 68k
+Since we would need to shift the value like this to perform a proper word read from Z80 RAM (in little-endian format):
+``` assembly
+	lea Z80Address,a0
+	move.b (a0),d0
+	lsl.w	#8,d0
+	move.b -(a0),d0
+```
+...we can simply do this instead, since we don't care if the lower byte of the word read gets garbage data:
+``` assembly
+	lea Z80Address+1,a0
+	move.w (a0),d0
+	move.b -(a0),d0
+```
+The only implication is that Z80Address needs to stay in an odd address, so then the word read won't result in an address error (since it was performed on an odd address).
+
+## Webography
+Some principles of this audio driver can be found here:  
+https://plutiedev.com/  
+https://segaretro.org/Category:Mega_Drive_technical_information  
+https://gendev.spritesmind.net/forum/viewtopic.php?t=386&sid=5c804d5497278e8f7628a1546048c2d0&start=705  
