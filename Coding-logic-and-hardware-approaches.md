@@ -100,9 +100,9 @@ Not much happens here, in fact the Z80 doesn't do anything else.
 
 ### Nice hardware tricks
 #### MOVEP.L advantages
-There's another reason why `movep.l` is used. As you may already know, the Z80 bus is only 8-bit wide, so we can't write words to it, only a byte at a time. This results in a huge waste of time as there could be less cycles spent to write each sample if done in longs. `movep.l` fixes this problem, because it's timed perfectly not to clash with the bus limitations. It's not as fast as using `move.l`, because a data register is needed in the middle of transfers, but it's better than nothing;
+There's another reason why `movep.l` is used. As you may already know, the Z80 bus is only 8-bit wide, so we can't write words to it, only a byte at a time. This results in a huge waste of time as there could be less cycles spent to write each sample if done in longs. `movep.l` fixes this problem, because it's timed perfectly not to clash with the bus limitations. It's not as fast as using `move.l`, because a data register is needed in the middle of transfers, but it's better than nothing.
 #### Register pairs
-The Z80 never uses IX nor IY registers, as they are way too slow to bother writing to. Instead, to take care of both sound processing and DAC at the same time, it reserves regular registers for commands and the shadow ones for DAC, so then it's easy to process both things at the same time;
+The Z80 never uses IX nor IY registers, as they are way too slow to bother writing to. Instead, to take care of both sound processing and DAC at the same time, it reserves regular registers for commands and the shadow ones for DAC, so then it's easy to process both things at the same time.
 #### LDI tricks
 Another trick the Z80 uses is the `ldi` instruction. It's extremely useful to quickly write to the YM2612 control port and aligning registers, while _also_ keeping track of the remaining loop iterations, with a single, unique opcode.
 ``` assembly
@@ -146,7 +146,7 @@ As you can see, `ldi` increments both DE and HL to point to the data port and to
 Another reason why `ldi` is in use is because it's fast enough to make space to wait for the data write processing. The YM2612 is especially slow when it comes to data writes, so the loop tries to wait as much as possible before making the register bank switch to DAC out.
 
 #### Z80 Stack Pointer "abuse"
-Basically, since the Z80 stack isn't used and it only gets the address pushed before the interrupt (because there's no RET to exit the routine), the driver repurposes this feature to display debug values. For instance, if you write `500h+2` to the SP you'll find the pushed address before the interrupt triggered. Not exactly how stack should work, but if you _don't ever_ use `push`, `pop`, `call` or `ret`, you're good to go.  
+Basically, since the Z80 stack isn't used and it only gets the address pushed before the interrupt (because there's no RET to exit the routine), the driver repurposes this feature to display debug values. For instance, if you write 500h+2 to the SP you'll find the pushed address before the interrupt triggered. Not exactly how stack should work, but if you _don't ever_ use `push`, `pop`, `call` or `ret`, you're good to go.  
 You should also add 2 to the SP, since it decrements twice before writing the address and then it'll get re-incremented twice again.
 
 #### Faster Z80 RAM word read from 68k
