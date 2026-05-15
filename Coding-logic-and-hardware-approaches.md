@@ -55,7 +55,7 @@ Indeed, we can achieve DualPCM in two different ways:
 These are all planned features of this driver, which lets you decide the way software mixing gets performed and where the quality loss occurs.
 
 ## The Z80 side
-The Z80 backend contains a couple of loops for everything: a loop to write both DAC samples and FM commands at the same time, a loop to take care of SN commands (while still feeding DAC) and another one that centralizes in writing the number of samples the Z80 wrote to DAC, while also waiting for the next interrupt (and keep feeding DAC).
+The Z80 backend contains a couple of loops for everything: a loop to write both DAC samples and FM commands at the same time, a loop to take care of SN commands (while still feeding DAC) and another one that centralizes in writing the number of samples the Z80 wrote to DAC, while also waiting for the next interrupt (and keep feeding DAC).  
 Focusing on the interrupt routine itself, we'll see this:
 ``` assembly
 Z80Init:
@@ -63,7 +63,7 @@ Z80Init:
 .routineAddress:
 	jp	$	; get ready for handoff
 ```
-At first, the Z80 will stay stuck for a moment, because it's waiting for the 68k to stop it as soon as it receives the interrupt. Then, thanks to self-modifying code, the latter can decide where the Z80 shall jump next by writing to the address Z80Init.routineAddress+1 (the +1 is there to write to the jump address and not to the JP opcode) in little-endian format, based on what it's supposed to do. Should it only write FM commands? It'll jump to "FM only" loop. Should it write SN commands and keep DAC writes? It'll jump to "SN and DAC" loop, and so on. Simple and efficient.
+At first, the Z80 will stay stuck for a moment, because it's waiting for the 68k to stop it as soon as it receives the interrupt. Then, thanks to self-modifying code, the latter can decide where the Z80 shall jump next by writing to the address Z80Init.routineAddress+1 (the +1 is there to write to the jump address and not to the JP opcode) in little-endian format, based on what it's supposed to do. Should it only write FM commands? It'll jump to "FM only" loop. Should it write SN commands and keep DAC writes? It'll jump to "SN and DAC" loop, and so on. Simple and efficient.  
 To restore the "infinite" loop, the Z80 will reset the address to `$` at some point:
 ``` assembly
 	; Make loop (basically placing $ next to JP)
