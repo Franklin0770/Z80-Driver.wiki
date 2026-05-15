@@ -70,7 +70,7 @@ To restore the "infinite" loop, the Z80 will reset the address to `$` at some po
 	ld	hl,Z80Init.routineAddress		; 10
 	ld	(Z80Init.routineAddress+1),hl	; 16
 ```
-To stop playing a sound (because the audio ends), there's a special routine that keeps track of how many samples are left. The 68k writes the remaining samples to BC's initialization value, so the code know how many times to loop:
+To stop playing a sound (because the audio ends), there's a special routine that keeps track of how many samples are left. The 68k writes the remaining samples to BC's initialization value, so the code knows how many times to loop:
 ``` assembly
 Init_EndSound:
 	ld	(hl),DAC_OUT
