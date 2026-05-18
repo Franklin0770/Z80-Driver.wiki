@@ -63,8 +63,8 @@ Z80Init:
 .routineAddress:
 	jp	$	; get ready for handoff
 ```
-At first, the Z80 will stay stuck for a moment, because it's waiting for the 68k to stop it as soon as it receives the interrupt. Then, thanks to self-modifying code, the latter can decide where the Z80 shall jump next by writing to the address Z80Init.routineAddress+1 (the +1 is there to write to the jump address and not to the JP opcode) in little-endian format, based on what it's supposed to do. Should it only write FM commands? It'll jump to "FM only" loop. Should it write SN commands and keep DAC writes? It'll jump to "SN and DAC" loop, and so on. Simple and efficient.  
-To restore the "infinite" loop, the Z80 will reset the address to `$` at some point:
+At first, the Z80 will stay stuck for a moment (hence the $), because it's waiting for the 68k to stop it as soon as it receives the interrupt. Then, thanks to self-modifying code, the latter can decide where the Z80 shall jump next by writing to the address Z80Init.routineAddress+1 (the +1 is there to write to the jump address and not to the `jp` opcode) in little-endian format, based on what it's supposed to do. Should it only write FM commands? It'll jump to "FM only" loop. Should it write SN commands and keep DAC writes? It'll jump to "SN and DAC" loop, and so on. Simple and efficient.  
+To restore the "infinite" loop, the Z80 will reset the address to $ at some point:
 ``` assembly
 	; Make loop (basically placing $ next to JP)
 	ld	hl,Z80Init.routineAddress		; 10
@@ -99,12 +99,12 @@ $$loop_endSound:
 Not much happens here, in fact the Z80 doesn't do anything else.
 
 ## Nice hardware tricks
-### MOVEP.L advantages
+### `movep.l` advantages
 There's another reason why `movep.l` is used. As you may already know, the Z80 bus is only 8-bit wide, so we can't write words to it, only a byte at a time. This results in a huge waste of time as there could be less cycles spent to write each sample if done in longs. `movep.l` fixes this problem, because it's timed perfectly not to clash with the bus limitations. It's not as fast as using `move.l`, because a data register is needed in the middle of transfers, but it's better than nothing.
 ### Register pairs
-The Z80 never uses IX nor IY registers, as they are way too slow to bother writing to. Instead, to take care of both sound processing and DAC at the same time, it reserves regular registers for commands and the shadow ones for DAC, so then it's easy to process both things at the same time.
-### LDI tricks
-Another trick the Z80 uses is the `ldi` instruction. It's extremely useful to quickly write to the YM2612 control port and aligning registers, while _also_ keeping track of the remaining loop iterations, with a single, unique opcode.
+The Z80 never uses IX nor IY registers, as they are way too slow to bother writing to. Instead, to take care of both sound processing and DAC at the same time, it reserves regular registers for commands and the shadow ones for DAC, so then it's easy to process both things at the same time, by using `exx`.
+### `ldi` gimmicks
+Another thing the Z80 uses is the `ldi` instruction. It's extremely useful to quickly write to the YM2612 control port and aligning registers, while _also_ keeping track of the remaining loop iterations, with a single, unique opcode.
 ``` assembly
 Init_DacAndFm:
 	exx
@@ -142,11 +142,11 @@ $$loop_DacAndFm:
 	inc	bc
 	jp	pe,$$loop_DacAndFm	; checks if the P flag is 0
 ```
-As you can see, `ldi` increments both DE and HL to point to the data port and to advance the buffer respectively. BC gets decremented to keep track of how many times the code should loop again, and until the parity flag is 1, BC didn't reach 0. Between `ldi` and `jp pe` we shouldn't mess with the flags, this is why 16-bit pairs get incremented instead of single 8-bit registers, because, for instance, doing `dec d` changes the parity flag, as opposed to `dec de`.  
+As you can see, `ldi` increments both DE and HL to point to the data port and to advance the buffer respectively. BC gets decremented to keep track of how many times the code should loop again, and until the parity flag is 1, BC doesn't reach 0. Between `ldi` and `jp pe` we shouldn't mess with the flags, this is why 16-bit pairs get incremented instead of single 8-bit registers, because, for instance, issuing `dec d` changes the parity flag, as opposed to `dec de`.  
 Another reason why `ldi` is in use is because it's fast enough to make space to wait for the data write processing. The YM2612 is especially slow when it comes to data writes, so the loop tries to wait as much as possible before making the register bank switch to DAC out.
 
 ### Z80 Stack Pointer "abuse"
-Basically, since the Z80 stack isn't used and it only gets the address pushed before the interrupt (because there's no RET to exit the routine), the driver repurposes this feature to display debug values. For instance, if you write 500h+2 to the SP you'll find the pushed address before the interrupt triggered. Not exactly how stack should work, but if you _don't ever_ use `push`, `pop`, `call` or `ret`, you're good to go.  
+Basically, since the Z80 stack isn't used and it only gets the address pushed before the interrupt (because there's no `ret` to exit the routine), the driver repurposes this feature to display debug values. For instance, if you write 502h to the SP you'll find the pushed address before the interrupt triggered inside address 500h. Not exactly how stack should work by default, but if you _don't ever_ use `push`, `pop`, `call` or `ret`, you're good to go.  
 You should also add 2 to the SP, since it decrements twice before writing the address and then it'll get re-incremented twice again.
 
 ### Faster Z80 RAM word read from 68k
@@ -163,10 +163,10 @@ Since we would need to shift the value like this to perform a proper word read f
 	move.w (a0),d0
 	move.b -(a0),d0
 ```
-The only implication is that Z80Address needs to stay in an odd address, so then the word read won't result in an address error (since it was performed on an odd address).
+The only implication is that Z80Address needs to stay on an odd address, so then the word read won't result in an address error (since it was performed on an odd address).
 
 ### The `lea` trick
-Since the immediate value of `addq` and `subq` to an address register only ranges from 1-8, I created the `addaq` (and its equivalent `subaq`) macro, which translates in this:
+Since the immediate value of `addq` and `subq` to a register only ranges from 1-8, I created the `addaq` (and its equivalent `subaq`) macro, which translates in this:
 ``` assembly
 addaq: macro v0,r0
 	lea (v0,r0),r0
