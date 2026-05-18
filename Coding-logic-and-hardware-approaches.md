@@ -165,8 +165,18 @@ Since we would need to shift the value like this to perform a proper word read f
 ```
 The only implication is that Z80Address needs to stay in an odd address, so then the word read won't result in an address error (since it was performed on an odd address).
 
+### The `lea` trick
+Since the immediate value of `addq` and `subq` to an address register only ranges from 1-8, I created the `addaq` (and its equivalent `subaq`) macro, which translates in this:
+``` assembly
+addaq: macro v0,r0
+	lea (v0,r0),r0
+	endm
+```
+Since `lea` always takes 8 cycles (which is the same as `addq` and `subq`), we can load the address register to itself, but with an offset that ranges from $7FFF to -$7FFF. Since this opcode is bigger than `addq` and `subq`, if the immediate value is in the accepted range, we'd better use the latter instead.
+
 ## Webography
 Some principles of this audio driver can be found here:  
 https://plutiedev.com/  
 https://segaretro.org/Category:Mega_Drive_technical_information  
+http://preserve.mactech.com/articles/mactech/Vol.08/08.02/Efficient68000/index.html  
 https://gendev.spritesmind.net/forum/viewtopic.php?t=386&sid=5c804d5497278e8f7628a1546048c2d0&start=705  
